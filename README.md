@@ -1,37 +1,74 @@
-# 2026 신호 및 시스템 2차 챌린지 — TF-Locoformer
+# 2026 신호 및 시스템 2차 챌린지 — Optimized Subband Ensemble
 
 팀명: 항정살
 
-## 모델
-TF-Locoformer의 DNS-2020 사전학습 가중치를 기반으로 챌린지 Train 1,296쌍과 Dynamic Noise Mixing을 활용해 fine-tuning한 모델입니다. Epoch 08 가중치를 포함합니다. Noisy 음성만 사용하여 추론하며 모델 다운로드는 필요하지 않습니다.
 
-## 실행 방법
+## Final Model
+
+TF-Locoformer Weight Soup + MP-SENet
++ Frequency-Band Fusion
++ Multi-Resolution Subband Refiner
+
+## Validation Results (164 samples)
+
+| Model | PESQ-WB | SNR |
+|---|---:|---:|
+| Baseline V4 | 3.460585 | 6.7783 |
+| Optimized Model | 3.473848 | 7.2529 |
+
+## Final Configuration
+
+- Adaptive fusion: -0.15
+- Phase mixing: 0.5
+- Refiner strength: 1.0
+- Mid-band weight: 0.55
+- High-band weight: 0.65
+- RMS normalization cap: 2.0
+
+## Inference
+
+pip install -r requirements.txt
+
+python run_inference.py --input_dir input --output_dir output
+
+All model checkpoints are included locally.
+No additional training is required.
+CMGAN and the experimental V7 training model
+are not used in the final inference pipeline.
+
+## Baseline Architecture and Attribution
+
+# Two-Stage Frequency-Band Crossover & Multi-Resolution Sub-band Speech Enhancement
+
+## Usage
 ```bash
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 python run_inference.py --input_dir input --output_dir output
 ```
-`input/`에 소문자 확장자 `.wav` 파일을 넣습니다. 입력은 16 kHz 모노로 변환되며 출력은 16 kHz 모노 PCM_16 WAV입니다. 챌린지 규격(16 kHz 모노) 입력은 표본 수가 유지됩니다. 입력 하위 폴더 구조가 출력에도 유지됩니다. CUDA가 있으면 GPU, 없으면 CPU를 자동 선택합니다.
 
-## 알고리즘
-Noisy WAV → 에너지 정규화 및 패딩 → Hann Window STFT → TF-Locoformer (시간/주파수 모델링) → 복소 스펙트럼 추정 → ISTFT → 에너지 복원 및 피크 제한 → Enhanced WAV.
+```python
+from enhancer import load_model
+model = load_model()
+clean_wav = model.enhance(noisy_wav)  # (48000,) float32 -> (48000,) float32
+```
 
-## 검증 결과
-| 모델 | Validation | PESQ-WB | SNR (dB) |
-|---|---:|---:|---:|
-| TF-Locoformer Fine-tuned (Epoch 08) | 164쌍 | 3.4010 | 21.8765 |
+## Architecture & Benchmark Results (16 kHz Mono)
+- **Stage 1 (Frequency-Band Crossover Fusion):** Raised-cosine sub-band fusion of TF-Locoformer Weight Soup (`60% FT + 40% DNS-2020`, RMS cap=3.0) and MP-SENet (`DEMAND FT`) with band weights `Low (0-1 kHz): 0.85/0.15`, `Mid (1-4 kHz): 0.70/0.30`, `High (4-8 kHz): 0.80/0.20`.
+- **Stage 2 (Multi-Resolution Sub-band Residual Refiner, 24.8K params):** Parallel complex spectral residual refinement with physically matched STFT resolutions — Low-band (`0-1 kHz`, `n_fft=1024`), Mid-band (`1-4 kHz`, `n_fft=512`), High-band (`4-8 kHz`, `n_fft=256`).
+- **Official Validation Set (164 pairs):** PESQ-WB **3.4606**
+- **Unseen Noise Benchmark (DEMAND, 164 pairs):** PESQ-WB **3.2264**
 
-수치는 원본 제출 ZIP의 README에 기록된 검증 결과입니다. 비공개 테스트 성능이 아니며 이번 재패키징에서 재측정하지 않았습니다. 원본 학습 코드 및 데이터는 이 패키지에 포함하지 않습니다.
+## References, Licenses & Data Attribution
+1. **TF-Locoformer:** K. Saijo et al., *Proc. IWAENC 2024* — https://github.com/merlresearch/tf-locoformer (`egs2/dns_ins20/enh1`, Apache-2.0 License)
+2. **MP-SENet:** Y.-X. Lu et al., *Proc. Interspeech 2023* / *Neural Networks 2025* — https://github.com/yxlu-0102/MP-SENet (`best_ckpt/g_best_dns`, MIT License)
+3. **Training Data:** Challenge training set (1,296 pairs) + dynamic noise mixing with training residual noise and DEMAND noise corpus (https://zenodo.org/records/1227121, CC BY-SA 3.0)
 
-## 파일
-- `tflocoformer_separator.py`: 모델 구조
-- `enhancer.py`: STFT/ISTFT 기반 추론
-- `run_inference.py`: 폴더 단위 WAV 처리
-- `checkpoints/tflocoformer_ft_best.pt`: Epoch 08 가중치
-- `requirements.txt`: 실행 환경
 
-## 출처
-- MERL TF-Locoformer: https://github.com/merlresearch/tf-locoformer (Apache-2.0, 원본 코드 저작권 고지 유지)
-- Saijo et al., TF-Locoformer: Transformer with Local Modeling by Convolution for Speech Separation and Enhancement, IWAENC 2024.
-- DNS-2020 사전학습 모델 (egs2/dns_ins20/enh1)
-
-원본 코드와 가중치의 배포 조건을 준수해야 합니다. 챌린지 음성 데이터는 포함하지 않습니다.
+## Submission notes
+- The reported PESQ-WB 3.473848 and SNR 7.2529 are the original ZIP's recorded validation results (164 pairs); not hidden-test scores or independently remeasured results.
+- The DEMAND unseen-noise benchmark 3.2264 pertains to baseline V4, not the final tuned configuration.
+- The three checkpoint binaries, model source and tuning configuration are unchanged. Packaging adds missing dependencies and license references, case-insensitive WAV discovery, duplicate-name/output checks and flat output paths. The enhancement network and numerical processing are unchanged.
+- Input: challenge-format 16 kHz mono WAV. Output: same basename and sample count for challenge-format inputs, PCM_16, directly in an empty output directory. Non-16 kHz inputs are resampled to 16 kHz; multichannel inputs are downmixed.
+- Inference uses noisy audio only. No checkpoint download is needed once dependencies are installed. Training dataset and clean audio are not included.
+- Checkpoint SHA-256 digests: `checkpoints/SHA256SUMS.txt`. Source attribution: `LICENSE-TF-Locoformer`, `mp_senet_pkg/LICENSE`, references above. Weight redistribution rights must be confirmed separately from code licenses before public distribution.
+- Packaging checked archive integrity, Python syntax and binary preservation; end-to-end inference and PESQ/SNR reproduction have not been tested in this packaging environment.

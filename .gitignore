@@ -1,6 +1,5 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 input/
 output/
-.env
