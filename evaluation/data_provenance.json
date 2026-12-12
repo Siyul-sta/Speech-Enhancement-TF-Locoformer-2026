@@ -1,0 +1,100 @@
+{
+  "session": 1,
+  "sources": [
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0000.parquet",
+      "files": 2039
+    },
+    {
+      "source": "ko",
+      "url": "https://huggingface.co/datasets/Bingsu/zeroth-korean/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet",
+      "files": 3711
+    },
+    {
+      "source": "musan",
+      "url": "https://huggingface.co/datasets/corypaik/musan/resolve/refs%2Fconvert%2Fparquet/noise/train/0000.parquet",
+      "files": 465
+    },
+    {
+      "source": "dns",
+      "url": "https://dnschallengepublic.blob.core.windows.net/dns5archive/V5_training_dataset/noise_fullband/datasets_fullband.noise_fullband.audioset_000.tar.bz2",
+      "files": 500
+    },
+    {
+      "source": "demand",
+      "url": "https://zenodo.org/records/1227121/files/OOFFICE_16k.zip?download=1",
+      "files": 1
+    },
+    {
+      "source": "demand",
+      "url": "https://zenodo.org/records/1227121/files/PCAFETER_16k.zip?download=1",
+      "files": 1
+    },
+    {
+      "source": "demand",
+      "url": "https://zenodo.org/records/1227121/files/STRAFFIC_16k.zip?download=1",
+      "files": 1
+    },
+    {
+      "source": "demand",
+      "url": "https://zenodo.org/records/1227121/files/NPARK_16k.zip?download=1",
+      "files": 1
+    },
+    {
+      "source": "demand",
+      "url": "https://zenodo.org/records/1227121/files/DKITCHEN_16k.zip?download=1",
+      "files": 1
+    },
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0001.parquet",
+      "files": 2039
+    },
+    {
+      "source": "ko",
+      "url": "https://huggingface.co/datasets/Bingsu/zeroth-korean/resolve/refs%2Fconvert%2Fparquet/default/train/0001.parquet",
+      "files": 3711
+    },
+    {
+      "source": "musan",
+      "url": "https://huggingface.co/datasets/corypaik/musan/resolve/refs%2Fconvert%2Fparquet/noise/train/0001.parquet",
+      "files": 465
+    },
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0002.parquet",
+      "files": 2039
+    },
+    {
+      "source": "ko",
+      "url": "https://huggingface.co/datasets/Bingsu/zeroth-korean/resolve/refs%2Fconvert%2Fparquet/default/train/0002.parquet",
+      "files": 3711
+    },
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0003.parquet",
+      "files": 2039
+    },
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0004.parquet",
+      "files": 2039
+    },
+    {
+      "source": "en",
+      "url": "https://huggingface.co/datasets/openslr/librispeech_asr/resolve/refs%2Fconvert%2Fparquet/clean/train.100/0005.parquet",
+      "files": 2039
+    }
+  ],
+  "counts": {
+    "en": 12234,
+    "ko": 11133,
+    "musan": 929,
+    "dns": 500,
+    "demand": 5
+  },
+  "course_train_used": false,
+  "course_validation_used_for_gradient": false,
+  "source_model_commit": "648b6418798794905697c07b5b2d6658d49c91d6"
+}

@@ -1,1 +1,1 @@
-8353b76d7a60c74d318b3d6f914f8a3adb83f50f009bae6be4998ffbecf41263  tflocoformer_ft_best.pt
+20db4b1aa4674caeeb88cf46d33909b400ebb328eddfcd2267ffee7271e61f0a  best_tf_external_v2.pt

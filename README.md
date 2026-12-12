@@ -1,37 +1,37 @@
-# 2026 신호 및 시스템 2차 챌린지 — TF-Locoformer
+# 2026 신호 및 시스템 2차 챌린지 — TF-Locoformer External V2
 
 팀명: 항정살
 
-## 모델
-TF-Locoformer의 DNS-2020 사전학습 가중치를 기반으로 챌린지 Train 1,296쌍과 Dynamic Noise Mixing을 활용해 fine-tuning한 모델입니다. Epoch 08 가중치를 포함합니다. Noisy 음성만 사용하여 추론하며 모델 다운로드는 필요하지 않습니다.
+## 모델 및 검증 결과
+기존 DNS-2020 사전학습 및 챌린지 fine-tuning 모델(원본 커밋 `648b6418798794905697c07b5b2d6658d49c91d6`)을 출발점으로 외부 음성·잡음만 이용해 추가 학습했습니다. 따라서 전체 학습 이력이 외부 데이터만으로 구성된 것은 아닙니다. V2의 추가 학습에서는 챌린지 Train을 사용하지 않았고 Validation은 평가·모델 선택에만 사용했습니다.
 
-## 실행 방법
+| 단계 | PESQ-WB | SNR(dB) |
+|---|---:|---:|
+| V2 시작 (step 0) | 3.400907 | 21.876235 |
+| V2 최고 (step 9920) | **3.416876** | 21.822544 |
+| V2 마지막 평가 (step 15644) | 3.408117 | 21.800329 |
+
+Validation 164쌍의 학습 당시 기록이며, 비공개 테스트 성적이 아닙니다. PESQ +0.015969, SNR -0.053691 dB. 최고 PESQ 가중치를 채택했습니다. 별도 앙상블(3.473848)을 대체하는 것이 아니라 단일 모델 제출 후보입니다. Validation을 반복 사용했으므로 독립 테스트 일반화 성능은 미확인입니다.
+
+## 추가 학습
+- LibriSpeech 12,234개, Zeroth-Korean 11,133개 음성; MUSAN 929개, DNS5 500개, DEMAND 5개 잡음 파일(수집 로그 기준).
+- Dynamic Noise Mixing, 파형 및 다중 해상도 STFT 손실, 에너지·가중치 보존 항, 외부 데이터로 학습한 PESQ 근사 예측기.
+- 출력 레이어/마지막 블록/전체 학습 전환, 320 step마다 검증, 두 번 미개선 또는 큰 하락 시 최고점 복구. 총 15,644 step.
+- 데이터 출처와 학습·검증 집계 기록은 `evaluation/`에 있습니다. 음성별 평가 파일과 챌린지 원음은 공개 패키지에서 제외했습니다.
+
+## 추론
 ```bash
 python -m pip install -r requirements.txt
 python run_inference.py --input_dir input --output_dir output
 ```
-`input/`에 소문자 확장자 `.wav` 파일을 넣습니다. 입력은 16 kHz 모노로 변환되며 출력은 16 kHz 모노 PCM_16 WAV입니다. 챌린지 규격(16 kHz 모노) 입력은 표본 수가 유지됩니다. 입력 하위 폴더 구조가 출력에도 유지됩니다. CUDA가 있으면 GPU, 없으면 CPU를 자동 선택합니다.
+Noisy WAV만 사용합니다. 체크포인트는 저장소에 포함되며 별도 모델 다운로드는 필요 없습니다. CUDA가 있으면 GPU 사용, 없으면 CPU 사용. 16 kHz mono PCM16 출력, 챌린지 입력 길이 유지, 입력 확장자 대소문자 모두 처리, 파일명 유지 및 빈 출력 폴더 필요. 동일 이름의 입력은 오류로 처리합니다. STFT/ISTFT 및 모델의 수치 처리 자체는 원본 추론 코드와 동일합니다. 모델 구조·가중치 형식·SHA256 및 학습 결과를 대조했으나 이번 패키지에서 실제 추론/PESQ 재측정은 하지 않았습니다.
 
-## 알고리즘
-Noisy WAV → 에너지 정규화 및 패딩 → Hann Window STFT → TF-Locoformer (시간/주파수 모델링) → 복소 스펙트럼 추정 → ISTFT → 에너지 복원 및 피크 제한 → Enhanced WAV.
+## 참고 자료
+- TF-Locoformer (MERL, Apache-2.0): https://github.com/merlresearch/tf-locoformer
+- LibriSpeech: https://www.openslr.org/12/
+- Zeroth-Korean: https://www.openslr.org/40/
+- MUSAN: https://www.openslr.org/17/
+- DNS Challenge: https://github.com/microsoft/DNS-Challenge
+- DEMAND: https://zenodo.org/records/1227121
 
-## 검증 결과
-| 모델 | Validation | PESQ-WB | SNR (dB) |
-|---|---:|---:|---:|
-| TF-Locoformer Fine-tuned (Epoch 08) | 164쌍 | 3.4010 | 21.8765 |
-
-수치는 원본 제출 ZIP의 README에 기록된 검증 결과입니다. 비공개 테스트 성능이 아니며 이번 재패키징에서 재측정하지 않았습니다. 원본 학습 코드 및 데이터는 이 패키지에 포함하지 않습니다.
-
-## 파일
-- `tflocoformer_separator.py`: 모델 구조
-- `enhancer.py`: STFT/ISTFT 기반 추론
-- `run_inference.py`: 폴더 단위 WAV 처리
-- `checkpoints/tflocoformer_ft_best.pt`: Epoch 08 가중치
-- `requirements.txt`: 실행 환경
-
-## 출처
-- MERL TF-Locoformer: https://github.com/merlresearch/tf-locoformer (Apache-2.0, 원본 코드 저작권 고지 유지)
-- Saijo et al., TF-Locoformer: Transformer with Local Modeling by Convolution for Speech Separation and Enhancement, IWAENC 2024.
-- DNS-2020 사전학습 모델 (egs2/dns_ins20/enh1)
-
-원본 코드와 가중치의 배포 조건을 준수해야 합니다. 챌린지 음성 데이터는 포함하지 않습니다.
+코드 라이선스 및 각 데이터·사전학습 가중치의 재배포 조건은 별도로 확인해야 합니다.

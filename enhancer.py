@@ -7,10 +7,10 @@ from tflocoformer_separator import TFLocoformerSeparator
 class TFLocoformerEnhancer:
     def __init__(self, ckpt_path=None, device=None, max_peak=0.99):
         root = Path(__file__).resolve().parent
-        self.ckpt_path = Path(ckpt_path) if ckpt_path else (root / "checkpoints" / "tflocoformer_ft_best.pt")
+        self.ckpt_path = Path(ckpt_path) if ckpt_path else (root / "checkpoints" / "best_tf_external_v2.pt")
         self.device = torch.device(device) if device else torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.max_peak = float(max_peak)
-        payload = torch.load(str(self.ckpt_path), map_location="cpu", weights_only=False)
+        payload = torch.load(str(self.ckpt_path), map_location="cpu", weights_only=True)
         stft = payload.get("stft_conf", {"n_fft": 256, "hop_length": 128, "win_length": 256})
         self.n_fft, self.hop_length, self.win_length = int(stft["n_fft"]), int(stft["hop_length"]), int(stft["win_length"])
         self.model = TFLocoformerSeparator(**payload["sep_conf"])

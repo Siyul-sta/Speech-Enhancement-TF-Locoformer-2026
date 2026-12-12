@@ -4,6 +4,5 @@ scipy>=1.10.0
 soundfile>=0.12.1
 einops>=0.6.0
 rotary-embedding-torch==0.6.1
-pesq==0.0.4
 tqdm>=4.65.0
 packaging>=20.0

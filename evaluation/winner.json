@@ -1,0 +1,8 @@
+{
+  "step": 9920,
+  "pesq": 3.4168755077734225,
+  "snr": 21.82254401710351,
+  "n": 164,
+  "checkpoint": "best_tf_external_v2.pt",
+  "external_only_training": true
+}

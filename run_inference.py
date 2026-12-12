@@ -13,11 +13,16 @@ def main():
     p.add_argument("--ckpt_path", type=str, default=None)
     args = p.parse_args()
     in_dir, out_dir = Path(args.input_dir), Path(args.output_dir)
-    files = sorted(in_dir.rglob("*.wav"))
+    files = sorted(f for f in in_dir.rglob("*") if f.is_file() and f.suffix.lower() == ".wav")
     if not files: raise FileNotFoundError(f"No .wav files in {in_dir}")
+    if len({f.name.casefold() for f in files}) != len(files):
+        raise ValueError("Duplicate input basenames; flat output would overwrite files")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if any(out_dir.iterdir()):
+        raise ValueError("Output directory must be empty")
     enhancer = TFLocoformerEnhancer(ckpt_path=args.ckpt_path)
     for f in tqdm(files, desc="Enhancing WAVs"):
-        dst = out_dir / f.relative_to(in_dir)
+        dst = out_dir / f.name
         dst.parent.mkdir(parents=True, exist_ok=True)
         audio, sr = sf.read(str(f), dtype="float32", always_2d=False)
         if audio.ndim == 2: audio = np.mean(audio, axis=1)
