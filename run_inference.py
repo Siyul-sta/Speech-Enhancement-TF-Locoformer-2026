@@ -4,11 +4,13 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 from tqdm import tqdm
-from enhancer import SubbandEnsembleEnhancer
+from enhancer import load_model
+
+TARGET_SR = 16000
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="Hybrid TF-Locoformer + MP-SENet Offline Speech Enhancement")
     p.add_argument("--input_dir", type=str, default="input")
     p.add_argument("--output_dir", type=str, default="output")
     args = p.parse_args()
@@ -18,24 +20,21 @@ def main():
     if not files:
         raise FileNotFoundError(f"No .wav files found in {in_dir}")
 
-    names = [f.name.casefold() for f in files]
-    if len(set(names)) != len(names):
-        raise ValueError("Duplicate input WAV basenames; cannot flatten output safely")
-    if out_dir.exists() and any(f.is_file() and f.suffix.lower() == ".wav" for f in out_dir.rglob("*")):
-        raise ValueError("Output directory already contains WAV files; use an empty output directory")
-    enhancer = SubbandEnsembleEnhancer()
+    model = load_model()
     for f in tqdm(files, desc="Enhancing WAVs"):
-        dst = out_dir / f.name
+        dst = out_dir / f.relative_to(in_dir)
         dst.parent.mkdir(parents=True, exist_ok=True)
         audio, sr = sf.read(str(f), dtype="float32", always_2d=False)
         if audio.ndim == 2:
             audio = np.mean(audio, axis=1)
-        if sr != 16000:
-            audio = resample_poly(audio, 16000, sr).astype(np.float32)
-        enh = enhancer.enhance(audio)
-        if len(enh) != len(audio) or not np.isfinite(enh).all():
-            raise ValueError(f"Invalid output: {f}")
-        sf.write(str(dst), enh, 16000, subtype="PCM_16")
+        if sr != TARGET_SR:
+            audio = resample_poly(audio, TARGET_SR, sr).astype(np.float32)
+        enh = model.enhance(audio)
+        assert len(enh) == len(audio), f"Length mismatch: {f.name}"
+        if not np.isfinite(enh).all():
+            raise ValueError(f"Non-finite output: {f.name}")
+        sf.write(str(dst), enh, TARGET_SR, subtype="PCM_16")
+
     print(f"Done: {len(files)} files saved to {out_dir}")
 
 
